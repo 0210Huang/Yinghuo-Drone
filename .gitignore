@@ -1,0 +1,17 @@
+# 临时备份、压缩包与系统垃圾文件
+backups/
+*.zip
+*.bak
+.DS_Store
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# 早期含个人热点/旧交接信息的临时文档（已由 README.md 替代）
+HANDOFF_NEXT_AGENT.md
+萤火无人机_AI工程交接与全自动执行方案.md
+
+# 运行时日志
+*.log

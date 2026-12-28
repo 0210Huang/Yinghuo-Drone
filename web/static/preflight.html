@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>起飞前自检与局部定位激活向导 · 萤火无人机</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #111a2e;
+      --border: #233252;
+      --text: #e6edf7;
+      --muted: #8ea0be;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --accent: #3b82f6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 18px;
+      line-height: 1.55;
+    }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 20px; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .btn {
+      border: 1px solid var(--border); background: #192642; color: var(--text);
+      padding: 9px 15px; border-radius: 8px; cursor: pointer; font-size: 14px;
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn:hover { background: #22345a; }
+    .btn-primary { background: #16a34a; border-color: #15803d; font-weight: 600; }
+    .btn-primary:hover { background: #15803d; }
+    .btn-primary:disabled { background: #24324c; border-color: var(--border); color: #7082a0; cursor: not-allowed; }
+    .btn-blue { background: #2563eb; border-color: #1d4ed8; font-weight: 600; }
+    .btn-blue:hover { background: #1d4ed8; }
+
+    .banner {
+      padding: 18px 20px; border-radius: 12px; margin-bottom: 16px;
+      border: 2px solid var(--border); background: var(--card);
+      display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+    }
+    .banner.ok { border-color: var(--ok); background: rgba(34, 197, 94, 0.12); }
+    .banner.err { border-color: var(--err); background: rgba(239, 68, 68, 0.12); }
+    .banner.warn { border-color: var(--warn); background: rgba(245, 158, 11, 0.12); }
+    .banner-title { font-size: 20px; font-weight: 700; }
+    .banner-desc { font-size: 14px; color: #cbd5e1; margin-top: 4px; }
+
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 10px; margin-bottom: 18px;
+    }
+    .metric {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px;
+    }
+    .metric .label { font-size: 12px; color: var(--muted); }
+    .metric .val { font-size: 18px; font-weight: 700; margin-top: 4px; }
+    .c-ok { color: var(--ok); }
+    .c-warn { color: var(--warn); }
+    .c-err { color: var(--err); }
+
+    .steps { display: flex; flex-direction: column; gap: 12px; }
+    .step {
+      background: var(--card); border: 1px solid var(--border);
+      border-left: 5px solid var(--border); border-radius: 10px; padding: 14px 16px;
+    }
+    .step.pass { border-left-color: var(--ok); }
+    .step.active { border-left-color: var(--warn); background: rgba(245, 158, 11, 0.08); }
+    .step.fail { border-left-color: var(--err); background: rgba(239, 68, 68, 0.08); }
+    .step-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .step-title { font-size: 16px; font-weight: 700; }
+    .badge {
+      font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+      background: #1e293b; color: var(--muted);
+    }
+    .badge.pass { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+    .badge.fail { background: rgba(239, 68, 68, 0.22); color: #f87171; }
+    .badge.warn { background: rgba(245, 158, 11, 0.22); color: #fbbf24; }
+    .step-body { margin-top: 8px; font-size: 14px; color: #d5e0f0; }
+    .step-body ol, .step-body ul { margin: 6px 0 0 18px; padding: 0; }
+    .step-body li { margin-bottom: 4px; }
+    .actions { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .toast {
+      margin-top: 12px; font-size: 13px; color: #93c5fd; min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div>
+        <h1>起飞前自检与局部定位激活向导</h1>
+        <div class="sub">实时监测 PX4 局部位置估计（EVENT 13835193）与 OFFBOARD 解锁权限 · 每秒自动刷新</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <a class="btn" href="/">← 返回主控制台</a>
+      </div>
+    </div>
+
+    <div id="banner" class="banner warn">
+      <div>
+        <div id="bannerTitle" class="banner-title">正在连接机载监测服务...</div>
+        <div id="bannerDesc" class="banner-desc">请稍候，正在读取飞控、光流定位与视觉节点状态</div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button id="btnStartMission" class="btn btn-primary" disabled onclick="startAutoMission()">全部绿灯后点击：开始自动任务</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="metric">
+        <div class="label">飞控连接 / 模式</div>
+        <div id="mFcu" class="val">--</div>
+      </div>
+      <div class="metric">
+        <div class="label">局部位置自检 (local_pos)</div>
+        <div id="mLocalPos" class="val">--</div>
+      </div>
+      <div class="metric">
+        <div class="label">OFFBOARD 解锁掩码</div>
+        <div id="mMask" class="val">--</div>
+      </div>
+      <div class="metric">
+        <div class="label">当前局部高度 / Pose</div>
+        <div id="mAlt" class="val">--</div>
+      </div>
+      <div class="metric">
+        <div class="label">电池电压 / 电量</div>
+        <div id="mBatt" class="val">--</div>
+      </div>
+      <div class="metric">
+        <div class="label">视觉（黑线 / 字母耗时）</div>
+        <div id="mVision" class="val">--</div>
+      </div>
+    </div>
+
+    <div class="steps">
+      <div id="step1" class="step">
+        <div class="step-head">
+          <div class="step-title">第 1 步：连接飞控并确认电池电量充足</div>
+          <span id="b1" class="badge">检测中</span>
+        </div>
+        <div id="d1" class="step-body">等待读取飞控与电池信息...</div>
+        <div class="actions">
+          <button class="btn btn-blue" onclick="callAction('connect_fcu')">连接飞控 (MAVROS)</button>
+        </div>
+      </div>
+
+      <div id="step2" class="step">
+        <div class="step-head">
+          <div class="step-title">第 2 步：激活局部位置估计（解决 EVENT 13835193 拒解锁）</div>
+          <span id="b2" class="badge">检测中</span>
+        </div>
+        <div id="d2" class="step-body">等待读取 PX4 解锁自检掩码...</div>
+      </div>
+
+      <div id="step3" class="step">
+        <div class="step-head">
+          <div class="step-title">第 3 步：确认遥控器处于 MANUAL 模式 + 油门最低 + 已上锁</div>
+          <span id="b3" class="badge">检测中</span>
+        </div>
+        <div id="d3" class="step-body">请将遥控器模式拨到 MANUAL（手动），左手油门拉到最底，保持上锁状态（不要提前手动解锁）。</div>
+      </div>
+
+      <div id="step4" class="step">
+        <div class="step-head">
+          <div class="step-title">第 4 步：确认相机、黑线与字母识别全部正常（不超时）</div>
+          <span id="b4" class="badge">检测中</span>
+        </div>
+        <div id="d4" class="step-body">等待检测视觉节点状态...</div>
+        <div class="actions">
+          <button class="btn" onclick="callAction('start_camera')">启动摄像头</button>
+          <button class="btn" onclick="callAction('start_vision')">启动视觉识别</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <script>
+    function setStep(id, badgeId, state, badgeText, html) {
+      const el = document.getElementById(id);
+      const b = document.getElementById(badgeId);
+      el.className = 'step ' + state;
+      b.className = 'badge ' + (state === 'pass' ? 'pass' : (state === 'fail' ? 'fail' : 'warn'));
+      b.textContent = badgeText;
+      if (html !== undefined) document.getElementById('d' + id.slice(-1)).innerHTML = html;
+    }
+
+    async function callAction(action, extra) {
+      const toast = document.getElementById('toast');
+      toast.textContent = '正在执行：' + action + ' ...';
+      try {
+        const res = await fetch('/api/action', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.assign({ action }, extra || {}))
+        });
+        const data = await res.json();
+        toast.textContent = (data.ok ? '✅ ' : '❌ ') + (data.message || '完成');
+      } catch (e) {
+        toast.textContent = '❌ 请求失败：' + e;
+      }
+    }
+
+    async function startAutoMission() {
+      if (!confirm('确认现场人员已撤离安全距离、遥控器在 MANUAL 且油门最低，立即开始自动起飞任务？')) return;
+      await callAction('start_mission', { confirmed: true });
+      setTimeout(() => { window.location.href = '/'; }, 1200);
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch('/api/preflight', { cache: 'no-store' });
+        const data = await res.json();
+        const t = data.telemetry || {};
+        const px = data.px4_check || {};
+        const nodes = data.nodes || {};
+
+        // Metrics
+        const mFcu = document.getElementById('mFcu');
+        mFcu.textContent = t.fcu_connected ? ('在线 / ' + (t.fcu_mode || '?')) : '未连接';
+        mFcu.className = 'val ' + (t.fcu_connected ? 'c-ok' : 'c-err');
+
+        const mLocal = document.getElementById('mLocalPos');
+        if (!t.fcu_connected) {
+          mLocal.textContent = '等待飞控'; mLocal.className = 'val c-warn';
+        } else if (px.has_local_pos_err) {
+          mLocal.textContent = '失效 (13835193)'; mLocal.className = 'val c-err';
+        } else {
+          mLocal.textContent = '正常激活'; mLocal.className = 'val c-ok';
+        }
+
+        const mMask = document.getElementById('mMask');
+        if (px.summary_mask === null || px.summary_mask === undefined) {
+          mMask.textContent = t.fcu_connected ? '等待飞控回报...' : '--';
+          mMask.className = 'val ' + (t.fcu_connected ? 'c-warn' : '');
+        } else {
+          const okMask = px.offboard_armable === true;
+          mMask.textContent = px.summary_mask + (okMask ? ' (允许起飞)' : ' (禁止OFFBOARD)');
+          mMask.className = 'val ' + (okMask ? 'c-ok' : 'c-err');
+        }
+
+        const mAlt = document.getElementById('mAlt');
+        mAlt.textContent = (t.altitude_m != null ? t.altitude_m.toFixed(2) + 'm' : '--') + ' / ' + (t.pose_hz != null ? t.pose_hz.toFixed(1) + 'Hz' : '--');
+        mAlt.className = 'val ' + (t.pose_hz >= 10 ? 'c-ok' : 'c-warn');
+
+        const mBatt = document.getElementById('mBatt');
+        mBatt.textContent = (t.battery_voltage != null ? t.battery_voltage.toFixed(2) + 'V' : '--') + (t.battery_percent != null ? ' (' + Math.round(t.battery_percent) + '%)' : '');
+        const battOk = t.battery_voltage != null && t.battery_voltage >= 13.8;
+        mBatt.className = 'val ' + (battOk ? 'c-ok' : (t.battery_voltage ? 'c-err' : ''));
+
+        const mVis = document.getElementById('mVision');
+        const landMs = t.landing_processing_ms;
+        const visStr = (t.line_valid ? '黑线OK' : '未见黑线') + ' / ' + (landMs != null ? Math.round(landMs) + 'ms' : '--');
+        mVis.textContent = visStr;
+        const landOk = t.landing_status && t.landing_status !== 'stale_result' && t.landing_status !== 'stale_image' && (landMs == null || landMs < 500);
+        mVis.className = 'val ' + (t.camera_connected && landOk ? 'c-ok' : 'c-warn');
+
+        // Step 1
+        const s1Ok = !!t.fcu_connected && battOk;
+        if (!t.fcu_connected) {
+          setStep('step1', 'b1', 'fail', '未连接', '请点击下方 <b>连接飞控</b> 按钮（如已点请等待 5 秒）。');
+        } else if (!battOk) {
+          setStep('step1', 'b1', 'fail', '电量偏低', '当前电池电压 <b>' + t.battery_voltage + ' V</b> 偏低，建议先更换满电电池。');
+        } else {
+          setStep('step1', 'b1', 'pass', '已通过', '飞控已连接，电池电压 ' + t.battery_voltage.toFixed(2) + ' V，供电正常。');
+        }
+
+        // Step 2: Local Position Activation (zero-velocity unlock bypasses ground CONST_POS check)
+        const s2Ok = !!t.fcu_connected && !px.has_local_pos_err;
+        if (!t.fcu_connected) {
+          setStep('step2', 'b2', 'active', '等待第 1 步', '连接飞控后会自动监测 PX4 自检与待命状态。');
+        } else if (px.has_local_pos_err) {
+          setStep('step2', 'b2', 'active', '贴地模式 · 可直接起飞',
+            '当前处于 9cm 起飞架贴地状态（PX4 报 13835193），已启用<b>零速度解锁</b>机制，可直接起飞并在离地后自动切入平稳位置闭环。');
+        } else {
+          setStep('step2', 'b2', 'pass', '状态良好', 'PX4 自检正常，已就绪。');
+        }
+
+        // Step 3: RC Mode & Disarmed
+        const modeOk = t.fcu_mode === 'MANUAL' || t.fcu_mode === 'ALTCTL';
+        const s3Ok = !!t.fcu_connected && modeOk && t.armed === false && t.landed_state === 'ON_GROUND';
+        if (!t.fcu_connected) {
+          setStep('step3', 'b3', 'active', '等待第 1 步', '等待飞控连接...');
+        } else if (t.armed === true) {
+          setStep('step3', 'b3', 'fail', '已解锁 · 请上锁', '检测到飞机当前处于<b>已解锁</b>状态，请先用遥控器上锁！');
+        } else if (!modeOk) {
+          setStep('step3', 'b3', 'fail', '模式不对 (' + t.fcu_mode + ')', '当前为 <b>' + t.fcu_mode + '</b> 模式，请把遥控器模式拨杆切回 <b>MANUAL（手动）</b> 且油门拉到最底。');
+        } else {
+          setStep('step3', 'b3', 'pass', '已通过', '当前为 <b>' + t.fcu_mode + '</b> 模式、已上锁、在地面静止（ON_GROUND）。');
+        }
+
+        // Step 4: Vision
+        const s4Ok = !!t.camera_connected && landOk && nodes.line_node !== 'stopped' && nodes.landing_node !== 'stopped';
+        if (!t.camera_connected) {
+          setStep('step4', 'b4', 'fail', '相机未开', '请点击下方 <b>启动摄像头</b>，确认无其他程序占用 /dev/video1。');
+        } else if (!landOk) {
+          setStep('step4', 'b4', 'active', '视觉加载中/略慢', '当前字母状态：<b>' + (t.landing_status || '启动中') + '</b>，耗时 ' + (landMs != null ? Math.round(landMs) + ' ms' : '--') + '。请等待加载完成（需 &lt; 500ms）。');
+        } else {
+          setStep('step4', 'b4', 'pass', '已通过', '相机在线（' + (t.camera_fps || '--') + ' fps），字母识别正常（' + Math.round(landMs || 0) + ' ms），黑线：' + (t.line_valid ? '<b>已锁定黑线</b>' : '运行中（起飞前请对准黑线）') + '。');
+        }
+
+        // Overall banner
+        const allOk = s1Ok && s2Ok && s3Ok && s4Ok;
+        const banner = document.getElementById('banner');
+        const btn = document.getElementById('btnStartMission');
+        btn.disabled = !allOk;
+        if (allOk) {
+          banner.className = 'banner ok';
+          document.getElementById('bannerTitle').textContent = '✅ 全部自检通过！局部位置已激活，可以开始自动任务';
+          document.getElementById('bannerDesc').textContent = '请确认人员已撤离安全距离、机身对准黑线、油门最低，然后点击右侧绿色按钮开始任务。';
+        } else if (!s2Ok && t.fcu_connected) {
+          banner.className = 'banner err';
+          document.getElementById('bannerTitle').textContent = '⚠️ 局部位置估计未激活（EVENT 13835193），请按第 2 步操作';
+          document.getElementById('bannerDesc').textContent = '把飞机平缓举高 30~50cm 对着有纹理地面轻晃 3~5 秒再放回，此处变绿即可直接起飞！';
+        } else {
+          banner.className = 'banner warn';
+          document.getElementById('bannerTitle').textContent = '⏳ 还有准备步骤未完成，请按下方红色/黄色卡片依次处理';
+          document.getElementById('bannerDesc').textContent = '当前目标字母：' + (data.target_letter || 'B') + ' · 机载时间 ' + (data.server_time || '--');
+        }
+      } catch (err) {
+        document.getElementById('banner').className = 'banner err';
+        document.getElementById('bannerTitle').textContent = '❌ 无法连接到 8080 控制台';
+        document.getElementById('bannerDesc').textContent = '请检查香橙派是否在线及热点连接：' + err;
+      } finally {
+        setTimeout(poll, 1000);
+      }
+    }
+    poll();
+  </script>
+</body>
+</html>

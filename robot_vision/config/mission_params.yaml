@@ -1,0 +1,86 @@
+camera_node:
+  ros__parameters:
+    device: /dev/video1
+    width: 640
+    height: 480
+    pixel_format: YUYV
+    fps: 30
+    configure_exposure: false
+    auto_exposure: true
+    exposure: 200
+    frame_id: camera_optical_frame
+line_node:
+  ros__parameters:
+    threshold: 90
+    min_area: 150
+    max_area_fraction: 0.65
+    skeleton_scale: 0.5
+    thinning_max_iterations: 256
+    tangent_half_length: 35.0
+    max_fit_error: 6.0
+    spur_length: 28.0
+    min_path_length: 30.0
+    junction_radius: 25.0
+    branch_ratio_limit: 0.7
+    branch_reference_length: 150.0
+    publish_debug: true
+landing_node:
+  ros__parameters:
+    model_dir: ''
+    verify_sha256: true
+    detection_rate: 4.0
+    max_image_age: 1.0
+    camera_timeout: 1.0
+    publish_debug: true
+mission_node:
+  ros__parameters:
+    target_letter: ''
+    flight_enabled: false
+    debug_mode: true
+    debug_output_rate: 5.0
+    status_log_period: 2.0
+    preview_mode: line
+    camera_yaw_deg: 134.0
+    reference_offset_x_px: 0.0
+    reference_offset_y_px: 0.0
+    height_source: local_ekf
+    takeoff_mode: position
+    takeoff_vel_clear_height: 0.35
+    takeoff_vel_climb_speed: 0.3
+    takeoff_height: 0.8
+    takeoff_duration: 4.0
+    takeoff_tolerance: 0.2
+    takeoff_velocity_feedforward: false
+    prestream_seconds: 1.0
+    pre_takeoff_seconds: 0.5
+    hover_seconds: 1.0
+    final_land_height: 0.35
+    descent_mode: fixed_xy
+    descent_speed: 0.1
+    control_rate: 20.0
+    forward_speed: 0.12
+    line_kp: 0.2
+    line_ki: 0.0
+    line_kd: 0.0
+    align_kp: 0.2
+    align_ki: 0.0
+    align_kd: 0.0
+    integral_speed_limit: 0.15
+    yaw_kp: 1.0
+    max_horizontal_speed: 0.4
+    max_yaw_rate: 0.5
+    line_confirm_count: 2
+    target_confirm_count: 2
+    observation_seconds: 2.5
+    observation_min_frames: 2
+    target_jump_limit: 0.35
+    alignment_error: 0.2
+    alignment_seconds: 0.5
+    alignment_min_frames: 2
+    align_lost_seconds: 2.0
+    stop_speed: 0.18
+    brake_seconds: 0.5
+    vision_timeout: 0.8
+    telemetry_timeout: 0.5
+    status_timeout: 2.0
+    estimator_flags_warning_only: true

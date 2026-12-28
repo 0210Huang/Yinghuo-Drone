@@ -1,0 +1,13 @@
+# M20261211-07: complete minimal plugin list, including AGL telemetry.
+/**:
+  ros__parameters:
+    plugin_denylist:
+      - '*'
+    plugin_allowlist:
+      - altitude
+      - sys_status
+      - sys_time
+      - imu
+      - local_position
+      - command
+      - setpoint_raw

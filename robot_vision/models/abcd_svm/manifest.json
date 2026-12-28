@@ -1,0 +1,81 @@
+{
+  "architecture": "OpenCV RBF SVM, normalized HOG and binary occupancy",
+  "labels": [
+    "background",
+    "A",
+    "B",
+    "C",
+    "D"
+  ],
+  "seed": 20261209,
+  "gamma": 4.0,
+  "C": 20,
+  "feature_version": 1,
+  "training_augmented_samples": 6070,
+  "source_counts": {
+    "train": {
+      "background": 48,
+      "A": 6,
+      "B": 5,
+      "C": 6,
+      "D": 4
+    },
+    "validation": {
+      "background": 34,
+      "A": 6,
+      "B": 3,
+      "C": 4,
+      "D": 2
+    },
+    "test": {
+      "background": 24,
+      "A": 1,
+      "B": 2,
+      "C": 3,
+      "D": 3
+    }
+  },
+  "trials": [
+    {
+      "gamma": 1.0,
+      "C": 20,
+      "validation_balanced_accuracy": 0.9647058823529411,
+      "seconds": 18.697988748550415
+    },
+    {
+      "gamma": 4.0,
+      "C": 20,
+      "validation_balanced_accuracy": 0.9882352941176471,
+      "seconds": 36.04330062866211
+    },
+    {
+      "gamma": 12.0,
+      "C": 20,
+      "validation_balanced_accuracy": 0.5,
+      "seconds": 34.497947216033936
+    }
+  ],
+  "landing_center": "letter bounding-box center, not track dot",
+  "camera_or_flight_configuration_modified": false,
+  "onboard_camera_validated": false,
+  "source_split": "train: seconds 0-13 plus photo; validation: seconds 14-20; test: seconds 21-27",
+  "limitations": [
+    "One phone video and one photo of one course only.",
+    "Background labels include truncated/broken glyph fragments.",
+    "No camera calibration, pose or flight accuracy validated."
+  ],
+  "sha256": "0ec68d10d5008a07daac41f00df9670f44ad2031f84f4d50e1e846ee83206c8e",
+  "version": 2,
+  "evaluation_status": "V1 test errors informed V2 design; reused test frames are regression-only.",
+  "independent_onboard_validation": false,
+  "source_media": [
+    {
+      "name": "96ca88145973e3d27ee7acb5b69c1d34.mp4",
+      "sha256": "26d1920c227ad589f72df34ee9cf3814cce9ca424ffe78b13dbdf08a40a0dc4a"
+    },
+    {
+      "name": "0613b019673d03f3cb49572d98e6bc22.jpg",
+      "sha256": "72d29d32825a92b30b85541f3e0f271983194ded4a8cbba57fbff6ce9fd0a594"
+    }
+  ]
+}

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>萤火无人机 1号机 · 网页地面站</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- 顶部实时飞行仪表栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" id="dot-ros"></span>
+      <div>
+        <div class="brand-title">萤火 1号机 地面站</div>
+        <div class="brand-sub" id="server-clock">连接中...</div>
+      </div>
+    </div>
+
+    <div class="telemetry-strip">
+      <div class="metric">
+        <span class="m-label">飞控连接</span>
+        <span class="m-val" id="t-fcu">暂无数据</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">摄像头</span>
+        <span class="m-val" id="t-cam">暂无数据</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">电池电量 / 电压</span>
+        <span class="m-val" id="t-bat">暂无数据</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">飞行模式</span>
+        <span class="m-val" id="t-mode">暂无数据</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">解锁状态</span>
+        <span class="m-val" id="t-armed">暂无数据</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">当前高度</span>
+        <span class="m-val" id="t-alt">暂无数据</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">水平速度</span>
+        <span class="m-val" id="t-vel">暂无数据</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">偏航角</span>
+        <span class="m-val" id="t-yaw">暂无数据</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">相机帧率</span>
+        <span class="m-val" id="t-fps">暂无数据</span>
+      </div>
+      <div class="metric" id="card-latency">
+        <span class="m-label">字母识别耗时</span>
+        <span class="m-val" id="t-lat">暂无数据</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">当前任务阶段</span>
+        <span class="m-val" id="t-stage">暂无数据</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">识别字母</span>
+        <span class="m-val" id="t-letters">暂无数据</span>
+      </div>
+      <div class="metric">
+        <span class="m-label">黑线状态</span>
+        <span class="m-val" id="t-line">暂无数据</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 操作反馈条 -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- 主内容区：左侧实时视频 + 右侧控制与参数 -->
+  <main class="workspace">
+    <section class="video-panel">
+      <div class="panel-header">
+        <div class="view-tabs" id="view-tabs">
+          <button class="tab active" data-view="raw">原始画面</button>
+          <button class="tab" data-view="line">黑线识别画面</button>
+          <button class="tab" data-view="landing">字母识别画面</button>
+          <button class="tab" data-view="mask">黑线二值化画面</button>
+        </div>
+        <div class="video-badges">
+          <span class="badge" id="badge-pose-hz">Pose: 暂无数据</span>
+          <span class="badge" id="badge-target">目标: B</span>
+        </div>
+      </div>
+
+      <div class="video-stage">
+        <img id="video-feed" src="/api/stream?view=raw" alt="无人机下视摄像头实时画面" />
+        <div class="video-overlay-bar">
+          <span id="ov-stage">阶段: 暂无数据</span>
+          <span id="ov-reason">说明: 暂无数据</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="control-panel">
+      <!-- 1. 目标字母选择 -->
+      <div class="card">
+        <div class="card-title">目标降落字母</div>
+        <div class="letter-grid" id="letter-grid">
+          <button class="letter-btn" data-letter="A">A</button>
+          <button class="letter-btn active" data-letter="B">B</button>
+          <button class="letter-btn" data-letter="C">C</button>
+          <button class="letter-btn" data-letter="D">D</button>
+        </div>
+      </div>
+
+      <!-- 1.5 起飞模式切换开关 -->
+      <div class="card">
+        <div class="card-title">起飞模式切换</div>
+        <div class="mode-grid" id="takeoff-mode-grid">
+          <button class="mode-btn active" data-mode="position" type="button">
+            <span class="mode-name">方案 A · 位置直起</span>
+            <span class="mode-desc">老师位置闭环，最直不歪</span>
+          </button>
+          <button class="mode-btn" data-mode="hybrid" type="button">
+            <span class="mode-name">方案 B · 速度脱盲</span>
+            <span class="mode-desc">前 0.4m 锁向脱盲，防保护</span>
+          </button>
+        </div>
+        <div class="hint-text" id="takeoff-mode-hint">
+          当前生效：方案 A（位置闭环直起）。若离地触发飞控保护自动降落，可一键切方案 B。
+        </div>
+      </div>
+
+      <!-- 2. 节点与任务控制 -->
+      <div class="card">
+        <div class="card-title">任务与节点控制</div>
+        <div class="node-status-row">
+          <span class="pill" id="ns-mavros">飞控: 未启动</span>
+          <span class="pill" id="ns-camera_node">相机: 未启动</span>
+          <span class="pill" id="ns-line_node">黑线: 未启动</span>
+          <span class="pill" id="ns-landing_node">字母: 未启动</span>
+          <span class="pill" id="ns-mission_node">任务: 未启动</span>
+        </div>
+
+        <div class="btn-grid">
+          <button class="btn" data-action="connect_fcu">1. 连接飞控</button>
+          <button class="btn" data-action="start_camera">2. 启动摄像头</button>
+          <button class="btn" data-action="start_vision">3. 启动视觉识别</button>
+          <button class="btn btn-safe" data-action="start_ground_debug">4. 启动地面调试</button>
+          <button class="btn" data-action="stop_ground_debug">停止地面调试</button>
+          <button class="btn" id="btn-focus-log">查看运行日志</button>
+        </div>
+
+        <div class="danger-zone">
+          <div id="mission-ready-banner" class="ready-banner warn">正在检查飞控与任务节点预热状态...</div>
+          <button class="btn btn-primary" id="btn-auto-mission" disabled>等待预热就绪...</button>
+          <button class="btn btn-danger" id="btn-request-land">请求正常降落 (AUTO.LAND)</button>
+          <div class="btn-grid" style="margin-bottom:0;">
+            <button class="btn" id="btn-stop-all">停止全部节点</button>
+            <button class="btn btn-danger" id="btn-shutdown-gcs">退出并关闭控制台</button>
+          </div>
+        </div>
+        <div class="hint-text">
+          安全提示：地面调试默认禁止解锁与起飞；自动任务需人工确认；应急时请直接拨动遥控器接管。
+        </div>
+      </div>
+
+      <!-- 3. 参数调整 -->
+      <div class="card">
+        <div class="card-title-row">
+          <span class="card-title">任务参数调整</span>
+          <button class="btn-mini" id="btn-reload-params">刷新</button>
+        </div>
+        <div id="params-restart-warn" class="warn-banner hidden"></div>
+        <form id="params-form" class="params-form">
+          <div class="hint-text">正在读取 mission_params.yaml...</div>
+        </form>
+        <div class="params-actions">
+          <button class="btn btn-safe" id="btn-save-params" type="button">保存参数到 YAML</button>
+          <button class="btn" data-action="restart_vision" type="button">重启视觉节点</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 底部实时日志 -->
+  <section class="log-panel" id="log-section">
+    <div class="panel-header">
+      <div class="card-title">实时运行日志</div>
+      <div class="log-controls">
+        <button class="btn-mini active" id="log-filter-all">全部</button>
+        <button class="btn-mini" id="log-filter-warn">仅警告/错误</button>
+        <label class="chk-inline"><input type="checkbox" id="log-autoscroll" checked /> 自动滚动</label>
+        <button class="btn-mini" id="log-clear">清屏</button>
+      </div>
+    </div>
+    <div id="log-box" class="log-box"></div>
+  </section>
+
+  <!-- 启动自动任务安全确认弹窗 -->
+  <div id="mission-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>确认启动真实自动飞行任务？</h3>
+      <p>即将以 <code>flight_enabled:=true</code> 启动 <code>mission_node</code>，目标字母：<strong id="modal-target-letter">B</strong>，起飞模式：<strong id="modal-takeoff-mode">方案 A（位置闭环直起）</strong>。</p>
+      <div class="checklist">
+        <label><input type="checkbox" class="safety-chk" /> 1. 遥控器已开机且已确认可随时切手动/降落接管</label>
+        <label><input type="checkbox" class="safety-chk" /> 2. 已完成地面调试，相机画面、黑线、目标字母方向均已核实</label>
+        <label><input type="checkbox" class="safety-chk" /> 3. 场地已清空，无人员处于起降安全范围内</label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="modal-cancel">取消</button>
+        <button class="btn btn-danger" id="modal-confirm" disabled>确认启动自动任务</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
