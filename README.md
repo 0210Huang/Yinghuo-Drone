@@ -247,7 +247,7 @@ python3 -m unittest discover -s robot_vision/tests -v
 ### 6.2 队友接手微调建议（基于当前稳定版）
 当前 `main` 分支已经复原到实飞验证可稳定起飞、顺畅倒飞巡线至 `B` 上空的基线版本，同时保留了网页防误点锁定和逐行 `fsync` 实时落盘日志（`~/Huang/logs/latest_mission.log`）。
 1. **直接同步开飞**：拉取 `main` 后执行 `bash web/deploy_to_orangepi.sh orangepi <香橙派IP>` 即可恢复到该稳定基线。
-2. **如果飞到目标字母 B 上空悬停很久不降落**：无需改代码，直接在网页右侧将 **字母确认帧数（`observation_min_frames`）** 从 `3` 调成 `2`（或按需在 `mission_params.yaml` 中将 `alignment_seconds` 调至 `0.5`、`alignment_min_frames` 调至 `2`、`stop_speed` 调至 `0.18`）即可。
+2. **已内置优化项**：`observation_min_frames`（字母确认帧数）已设为 `2`，其余控制逻辑和参数与 12-27 22:55 实飞稳定版完全一致。
 
 ### 6.3 排错与安全红线（供接手 Agent 严格遵守）
 1. **安全红线**：

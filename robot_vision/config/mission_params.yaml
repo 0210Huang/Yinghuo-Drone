@@ -72,7 +72,7 @@ mission_node:
     line_confirm_count: 2
     target_confirm_count: 2
     observation_seconds: 2.5
-    observation_min_frames: 3
+    observation_min_frames: 2
     target_jump_limit: 0.35
     alignment_error: 0.2
     alignment_seconds: 1.0
