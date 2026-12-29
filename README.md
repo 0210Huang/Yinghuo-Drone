@@ -1,7 +1,9 @@
 # 萤火无人机（Yinghuo-Drone）自主巡线与字母定点降落系统
 
 > **适用对象**：接手调试与改进的团队成员及 AI Agent。  
-> 本文档完整概述系统的硬件环境、软件架构、核心控制与视觉算法、相对老师基线代码的每一处修改、一键部署脚本用法，以及当前的实测进度与排错速查表。
+> **当前 `main` 分支版本**：已复原至 **2026-12-27 22:55 实飞验证可稳定起飞、顺畅巡线（倒飞）并飞抵目标字母 B 上空悬停的稳定基线版本**（`camera_yaw_deg = -46.0`、`takeoff_height = 1.1 m`、`takeoff_duration = 4.0 s`、`takeoff_velocity_feedforward = true`、老师原版 `takeoff_setpoint` 与 `line_setpoint`）。  
+> 之前的实验改动（`camera_yaw_deg = 134.0` + `0.30 m` 牵引绳限幅）已完整保留在分支 `backup-experimental-20261228` 中。  
+> 本文档完整概述系统的硬件环境、软件架构、核心控制与视觉算法、一键部署脚本用法，以及当前的实测进度与排错速查表。
 
 ---
 
@@ -130,7 +132,7 @@ flowchart LR
 - **机体系到世界系（NED ↔ ENU）**：
   - `mission_node` 内部统一使用 **NED**（北东地）；`MavrosTelemetry` 与 `mavros_target_fields()` 负责与 MAVROS 的 **ENU** 互转（自反变换，与老师基线完全一致）。
 - **本机实测标定值**：
-  - 本机下视摄像头物理上相对机头斜装了约 `46°`。经桌沿直线拟合与黑胶带主轴 SVD 拟合（误差 `< 1°`）并结合实飞方向验证，当前配置为 **`camera_yaw_deg: 134.0`**。
+  - 本机下视摄像头物理上相对机头斜装了约 `46°`。当前 `main` 稳定版使用实飞已跑通的 **`camera_yaw_deg: -46.0`**（表现为倒着顺畅巡线直达目标字母 `B` 上空）。
   - **重新标定口诀**：把手指放在机头正前方的镜头下，看手指在原始画面中相对正上方（12 点钟）的角度 `θ`：顺时针偏 `θ°` 填 `-θ`，逆时针偏 `θ°` 填 `+θ`。
 
 ### 4.2 完整任务状态机
@@ -166,23 +168,14 @@ stateDiagram-v2
   - 仅依赖姿态与速度估计即可在 9 cm 起飞架上直接解锁，同时锁死机头不偏航。
 - **与 QGC 完全兼容**：如果在 QGC 中将 `EKF2_MIN_RNG` 改为 `0` 并重启飞控，**本套代码无需修改任何一行即可无缝运行**，且离地瞬间估计更稳定。
 
-### 4.4 双起飞模式与“牵引绳限幅”起飞算法
+### 4.4 双起飞模式设计
 网页端提供 **起飞模式切换** 开关（`POST /api/takeoff_mode`，自动持久化并刷新待命节点）：
 1. **方案 A（`takeoff_mode: 'position'`，默认推荐）**：
-   - 离地后切入老师原版位置闭环（`hold_setpoint()` + 5 次多项式高度曲线，`takeoff_duration = 4.0 s`）。
-   - **牵引绳限幅修复（解决“贴地 2 秒蓄力 → 离地瞬间猛窜拔高”）**：
-     - 实飞日志表明，PX4 从怠速加推力到离地约需 `1.5~2.0 s`；原版曲线不看实际高度持续抬高 `ref`，导致刚离地瞬间误差攒到 `+0.56 ~ +0.76 m` 引发猛窜。
-     - 现于 `takeoff_setpoint()` 中限制目标高度最多领先当前实际高度 **`0.30 m`** 且**单调只升不降**，同时关闭垂直速度前馈（`takeoff_velocity_feedforward: false`）：
-       ```python
-       lead_cap = min(self.cfg.takeoff_height, max(self.takeoff_start_height, self.vehicle.agl) + 0.30)
-       bounded_ref = min(self.takeoff_reference(now), lead_cap)
-       if not capture:
-           bounded_ref = max(self.height_reference, bounded_ref)
-       ```
+   - 离地后切入老师原版位置闭环（`hold_setpoint()` + 5 次多项式高度曲线，`takeoff_height = 1.1 m`，`takeoff_duration = 4.0 s`，`takeoff_velocity_feedforward = true`）。
 2. **方案 B（`takeoff_mode: 'hybrid'`，防保护兜底）**：
    - 若在未改 `EKF2_MIN_RNG` 时刚离地触发 `PX4 failsafe`，可在网页一键切至方案 B：
-   - 阶段 1：用 `velocity_xyz (0, 0, -0.30 m/s)` + 锁定 `yaw_hold` 平缓抬升至 `takeoff_vel_clear_height = 0.35 m` 脱离地面盲区；
-   - 阶段 2：到达 `0.35 m` 后重新 `capture_home()` 抓点，无缝切入方案 A 位置闭环爬升至目标高度。
+   - 阶段 1：用 `velocity_xyz (0, 0, -0.30 m/s)` + 锁定 `yaw_hold` 平缓抬升至 `takeoff_vel_clear_height = 0.40 m` 脱离地面盲区；
+   - 阶段 2：到达 `0.40 m` 后重新 `capture_home()` 抓点，无缝切入方案 A 位置闭环爬升至目标高度。
 
 ### 4.5 黑线检测与巡线控制
 - **`line_node.py`**：灰度阈值 `90` 二值化 → 最大连通域筛选 → `0.5x` 缩放 Zhang-Suen 骨架提取 → 短毛刺裁剪 → 主干直段拟合。为适配实机反光与地面纹路，将 `max_fit_error` 放宽至 `6.0`，`tangent_half_length` 设为 `35.0`。
@@ -251,11 +244,10 @@ python3 -m unittest discover -s robot_vision/tests -v
 - 在传感器正常的情况下，已实飞跑通 **方案 A 笔直起飞 → 沿黑线巡线 → 飞抵目标字母 B 上空悬停**。
 - 离线单元测试 `15/15`（3 个依赖外部回放图目录的用例自动跳过）及双起飞模式 + 2 秒贴地延迟起飞仿真全部通过。
 
-### 6.2 待队友首次同步实飞验证的最新改动（重点）
-仓库中最新一次本地改动**尚未同步到香橙派**，队友接手后的第一步建议直接跑一次 `web/deploy_to_orangepi.sh` 同步并验证：
-1. **起飞牵引绳限幅（`+0.30 m`）+ 关闭 `takeoff_velocity_feedforward`**：验证是否彻底消除“前 2 秒贴地不动 → 离地瞬间猛窜过冲”现象。
-2. **`camera_yaw_deg = 134.0°`**：验证巡线是否已转为严格沿机头正前方直飞。
-3. **放宽后的 B 上空降落确认参数**（`observation_min_frames: 2`、`alignment_seconds: 0.5`、`alignment_min_frames: 2`、`stop_speed: 0.18`）：验证到达 `B` 上空后是否能干脆进入 `DESCEND → AUTO_LAND`。
+### 6.2 队友接手微调建议（基于当前稳定版）
+当前 `main` 分支已经复原到实飞验证可稳定起飞、顺畅倒飞巡线至 `B` 上空的基线版本，同时保留了网页防误点锁定和逐行 `fsync` 实时落盘日志（`~/Huang/logs/latest_mission.log`）。
+1. **直接同步开飞**：拉取 `main` 后执行 `bash web/deploy_to_orangepi.sh orangepi <香橙派IP>` 即可恢复到该稳定基线。
+2. **如果飞到目标字母 B 上空悬停很久不降落**：无需改代码，直接在网页右侧将 **字母确认帧数（`observation_min_frames`）** 从 `3` 调成 `2`（或按需在 `mission_params.yaml` 中将 `alignment_seconds` 调至 `0.5`、`alignment_min_frames` 调至 `2`、`stop_speed` 调至 `0.18`）即可。
 
 ### 6.3 排错与安全红线（供接手 Agent 严格遵守）
 1. **安全红线**：

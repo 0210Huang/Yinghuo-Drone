@@ -40,21 +40,21 @@ mission_node:
     debug_output_rate: 5.0
     status_log_period: 2.0
     preview_mode: line
-    camera_yaw_deg: 134.0
+    camera_yaw_deg: -46.0
     reference_offset_x_px: 0.0
     reference_offset_y_px: 0.0
     height_source: local_ekf
     takeoff_mode: position
-    takeoff_vel_clear_height: 0.35
+    takeoff_vel_clear_height: 0.4
     takeoff_vel_climb_speed: 0.3
-    takeoff_height: 0.8
+    takeoff_height: 1.1
     takeoff_duration: 4.0
     takeoff_tolerance: 0.2
-    takeoff_velocity_feedforward: false
+    takeoff_velocity_feedforward: true
     prestream_seconds: 1.0
     pre_takeoff_seconds: 0.5
-    hover_seconds: 1.0
-    final_land_height: 0.35
+    hover_seconds: 2.0
+    final_land_height: 0.4
     descent_mode: fixed_xy
     descent_speed: 0.1
     control_rate: 20.0
@@ -72,13 +72,13 @@ mission_node:
     line_confirm_count: 2
     target_confirm_count: 2
     observation_seconds: 2.5
-    observation_min_frames: 2
+    observation_min_frames: 3
     target_jump_limit: 0.35
     alignment_error: 0.2
-    alignment_seconds: 0.5
-    alignment_min_frames: 2
+    alignment_seconds: 1.0
+    alignment_min_frames: 3
     align_lost_seconds: 2.0
-    stop_speed: 0.18
+    stop_speed: 0.12
     brake_seconds: 0.5
     vision_timeout: 0.8
     telemetry_timeout: 0.5
