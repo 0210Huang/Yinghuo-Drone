@@ -952,10 +952,9 @@ class Mission:
                 return self.abort(now,'disarmed or offboard exited; do not retake control')
             if v.reset_counters!=self.reference_resets:
                 return self.abort(now,'PX4 estimator reference reset')
-        ground_sp = (
-            Setpoint(kind='velocity_xyz',vx=0.0,vy=0.0,vz=0.0,yaw=self.yaw_hold,use_yaw_rate=False)
-            if self.cfg.takeoff_mode == 'hybrid'
-            else None
+        ground_sp = Setpoint(
+            kind='velocity_xyz', vx=0.0, vy=0.0, vz=0.0,
+            yaw=self.yaw_hold, use_yaw_rate=False,
         )
         if self.state=='PRESTREAM':
             self.capture_home()
