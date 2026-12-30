@@ -29,7 +29,7 @@ landing_node:
     model_dir: ''
     verify_sha256: true
     detection_rate: 4.0
-    max_image_age: 1.0
+    max_image_age: 1.8
     camera_timeout: 1.0
     publish_debug: true
 mission_node:
@@ -70,17 +70,17 @@ mission_node:
     max_horizontal_speed: 0.4
     max_yaw_rate: 0.5
     line_confirm_count: 2
-    target_confirm_count: 2
-    observation_seconds: 2.5
+    target_confirm_count: 1
+    observation_seconds: 3.5
     observation_min_frames: 2
     target_jump_limit: 0.35
     alignment_error: 0.2
-    alignment_seconds: 1.0
-    alignment_min_frames: 3
+    alignment_seconds: 0.5
+    alignment_min_frames: 2
     align_lost_seconds: 2.0
-    stop_speed: 0.12
+    stop_speed: 0.18
     brake_seconds: 0.5
-    vision_timeout: 0.8
+    vision_timeout: 1.8
     telemetry_timeout: 0.5
     status_timeout: 2.0
     estimator_flags_warning_only: true
