@@ -122,30 +122,46 @@
     $('log-section').scrollIntoView({ behavior: 'smooth' });
   });
 
-  // 4. 启动自动任务（强制安全确认弹窗）
-  const modal = $('mission-modal');
-  const chks = Array.from(document.querySelectorAll('.safety-chk'));
-  const btnConfirm = $('modal-confirm');
-
-  function refreshModalConfirm() {
-    btnConfirm.disabled = !chks.every((c) => c.checked);
+  // 3.5 一键全部准备（飞控 + 相机 + 视觉预热）
+  const btnOnekey = $('btn-onekey-prep');
+  if (btnOnekey) {
+    btnOnekey.addEventListener('click', async () => {
+      btnOnekey.disabled = true;
+      btnOnekey.textContent = '正在一键启动飞控/相机/视觉...';
+      try {
+        await apiPost('/api/action', { action: 'connect_fcu' });
+        await apiPost('/api/action', { action: 'start_camera' });
+        const { data } = await apiPost('/api/action', { action: 'start_vision' });
+        showToast(data.message || '已一键启动全部准备节点，等待预热就绪', data.ok ? 'ok' : 'err');
+      } catch (err) {
+        showToast('一键准备失败: ' + err.message, 'err');
+      } finally {
+        setTimeout(() => {
+          btnOnekey.disabled = false;
+          btnOnekey.textContent = '一键全部准备（飞控 + 相机 + 视觉预热）';
+        }, 1500);
+      }
+    });
   }
-  chks.forEach((c) => c.addEventListener('change', refreshModalConfirm));
 
-  $('btn-auto-mission').addEventListener('click', () => {
-    $('modal-target-letter').textContent = currentTarget;
-    const modalMode = $('modal-takeoff-mode');
-    if (modalMode) {
-      modalMode.textContent = currentTakeoffMode === 'hybrid'
-        ? '方案 B（先速度脱盲再位置起飞）'
-        : '方案 A（位置闭环直起）';
+  // 4. 启动自动任务（去掉三勾确认弹窗，就绪后一键秒飞）
+  $('btn-auto-mission').addEventListener('click', async () => {
+    const btn = $('btn-auto-mission');
+    if (btn && btn.disabled) return;
+    missionTriggerPending = true;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = '正在触发起飞，请稍候...';
     }
-    chks.forEach((c) => { c.checked = false; });
-    refreshModalConfirm();
-    modal.classList.remove('hidden');
+    try {
+      const { data } = await apiPost('/api/action', { action: 'start_mission', confirmed: true });
+      showToast(data.message || '已触发自动任务', data.ok ? 'ok' : 'err');
+    } catch (err) {
+      showToast('启动失败: ' + err.message, 'err');
+    } finally {
+      setTimeout(() => { missionTriggerPending = false; }, 1200);
+    }
   });
-
-  $('modal-cancel').addEventListener('click', () => modal.classList.add('hidden'));
 
   const STAGE_LABELS = {
     STANDBY: '待命就绪',
@@ -226,9 +242,9 @@
 
     if (stage === 'STANDBY') {
       btn.disabled = false;
-      btn.textContent = '已就绪 · 点击立即起飞 (需确认)';
+      btn.textContent = '已就绪 · 点击立即起飞';
       banner.className = 'ready-banner ok';
-      banner.textContent = '预热已完成（待命就绪）！点击下方按钮后将 1 秒内响应起飞。';
+      banner.textContent = '预热已完成（待命就绪）！点击下方按钮后将立即起飞。';
       return;
     }
 
@@ -250,26 +266,10 @@
     }
 
     btn.disabled = true;
-    btn.textContent = '请先点“3. 启动视觉识别”预热';
+    btn.textContent = '请先点“一键全部准备”';
     banner.className = 'ready-banner warn';
-    banner.textContent = '点击“3. 启动视觉识别”会自动预热黑线、字母与待命任务节点，完成后即可秒飞。';
+    banner.textContent = '点击上方“一键全部准备”会自动启动飞控、相机、视觉与待命任务节点。';
   }
-
-  btnConfirm.addEventListener('click', async () => {
-    modal.classList.add('hidden');
-    missionTriggerPending = true;
-    const btn = $('btn-auto-mission');
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = '正在触发起飞，请稍候...';
-    }
-    try {
-      const { data } = await apiPost('/api/action', { action: 'start_mission', confirmed: true });
-      showToast(data.message || '已触发自动任务', data.ok ? 'ok' : 'err');
-    } finally {
-      setTimeout(() => { missionTriggerPending = false; }, 1200);
-    }
-  });
 
   // 5. 请求正常降落 (真实 MAVROS AUTO.LAND)
   $('btn-request-land').addEventListener('click', async () => {

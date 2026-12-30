@@ -142,11 +142,15 @@
           <span class="pill" id="ns-mission_node">任务: 未启动</span>
         </div>
 
+        <div style="margin-bottom:8px;">
+          <button class="btn btn-safe" id="btn-onekey-prep" type="button" style="width:100%;">一键全部准备（飞控 + 相机 + 视觉预热）</button>
+        </div>
+
         <div class="btn-grid">
           <button class="btn" data-action="connect_fcu">1. 连接飞控</button>
           <button class="btn" data-action="start_camera">2. 启动摄像头</button>
           <button class="btn" data-action="start_vision">3. 启动视觉识别</button>
-          <button class="btn btn-safe" data-action="start_ground_debug">4. 启动地面调试</button>
+          <button class="btn" data-action="start_ground_debug">4. 启动地面调试</button>
           <button class="btn" data-action="stop_ground_debug">停止地面调试</button>
           <button class="btn" id="btn-focus-log">查看运行日志</button>
         </div>
