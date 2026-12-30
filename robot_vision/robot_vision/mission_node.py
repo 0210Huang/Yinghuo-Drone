@@ -952,6 +952,11 @@ class Mission:
                 return self.abort(now,'disarmed or offboard exited; do not retake control')
             if v.reset_counters!=self.reference_resets:
                 return self.abort(now,'PX4 estimator reference reset')
+        ground_sp = (
+            Setpoint(kind='velocity_xyz',vx=0.0,vy=0.0,vz=0.0,yaw=self.yaw_hold,use_yaw_rate=False)
+            if self.cfg.takeoff_mode == 'hybrid'
+            else None
+        )
         if self.state=='PRESTREAM':
             self.capture_home()
             if v.armed or v.failsafe:
@@ -960,17 +965,17 @@ class Mission:
                 self.enter('ARMING',now,'request offboard and arm; wait for feedback')
                 self.last_command=-math.inf
             else:
-                return Setpoint(kind='velocity_xyz',vx=0.0,vy=0.0,vz=0.0,yaw=self.yaw_hold,use_yaw_rate=False)
+                return ground_sp if ground_sp is not None else self.hold_setpoint(capture=True)
         if self.state=='ARMING':
             self.capture_home()
-            result=Setpoint(kind='velocity_xyz',vx=0.0,vy=0.0,vz=0.0,yaw=self.yaw_hold,use_yaw_rate=False)
+            result=ground_sp if ground_sp is not None else self.hold_setpoint(capture=True)
             if v.armed and v.offboard:
                 self.capture_home()
                 if v.agl >= self.cfg.takeoff_height-self.cfg.takeoff_tolerance:
                     return self.abort(now, 'ground clearance already near/above takeoff target; check height source')
                 self.enter('ARMED_HOLD',now,'armed and OFFBOARD confirmed; hold before climb')
                 if self.cfg.pre_takeoff_seconds > 0.0:
-                    return Setpoint(kind='velocity_xyz',vx=0.0,vy=0.0,vz=0.0,yaw=self.yaw_hold,use_yaw_rate=False)
+                    return ground_sp if ground_sp is not None else self.hold_setpoint(capture=True)
             if v.armed and not v.offboard:
                 return self.abort(now,'armed but offboard is not active')
             if self.state == 'ARMING' and (v.failsafe or now-self.entered>self.cfg.arming_timeout):
@@ -983,7 +988,7 @@ class Mission:
         if self.state=='ARMED_HOLD':
             self.capture_home()
             if now-self.entered < self.cfg.pre_takeoff_seconds:
-                return Setpoint(kind='velocity_xyz',vx=0.0,vy=0.0,vz=0.0,yaw=self.yaw_hold,use_yaw_rate=False)
+                return ground_sp if ground_sp is not None else self.hold_setpoint(capture=True)
             if v.agl >= self.cfg.takeoff_height-self.cfg.takeoff_tolerance:
                 return self.abort(now, 'ground clearance already near/above takeoff target; check height source')
             self.takeoff_start_height=v.agl
