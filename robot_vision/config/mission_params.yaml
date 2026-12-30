@@ -47,10 +47,10 @@ mission_node:
     takeoff_mode: position
     takeoff_vel_clear_height: 0.4
     takeoff_vel_climb_speed: 0.3
-    takeoff_height: 1.1
+    takeoff_height: 0.8
     takeoff_duration: 4.0
     takeoff_tolerance: 0.2
-    takeoff_velocity_feedforward: true
+    takeoff_velocity_feedforward: false
     prestream_seconds: 1.0
     pre_takeoff_seconds: 0.5
     hover_seconds: 2.0

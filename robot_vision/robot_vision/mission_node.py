@@ -655,7 +655,14 @@ class Mission:
                 * 30.*phase**2*(1.-phase)**2/self.cfg.takeoff_duration)
 
     def takeoff_setpoint(self, now, capture=False):
-        self.set_height_reference(self.takeoff_reference(now))
+        raw_ref = self.takeoff_reference(now)
+        # Keep target height within +0.25m above current height and monotonically non-decreasing
+        # so the 1.5-2s spool-up delay on the ground never builds a large jump error.
+        lead_cap = min(self.cfg.takeoff_height, max(self.takeoff_start_height, self.vehicle.agl) + 0.25)
+        bounded_ref = min(raw_ref, lead_cap)
+        if not capture:
+            bounded_ref = max(self.height_reference, bounded_ref)
+        self.set_height_reference(bounded_ref)
         result = self.hold_setpoint(capture=capture)
         if self.cfg.takeoff_velocity_feedforward:
             result.use_vertical_velocity_feedforward = True
@@ -1011,10 +1018,10 @@ class Mission:
                     vz=-self.cfg.takeoff_vel_climb_speed,
                     yaw=self.yaw_hold, use_yaw_rate=False,
                 )
-            self.set_height_reference(self.takeoff_reference(now))
             if now-self.entered>=self.cfg.takeoff_duration \
                     and abs(v.agl-self.cfg.takeoff_height)<=self.cfg.takeoff_tolerance \
                     and abs(v.vz)<=self.cfg.takeoff_vz_tolerance and math.hypot(v.vx,v.vy)<=self.cfg.stop_speed:
+                self.set_height_reference(self.cfg.takeoff_height)
                 self.enter('HOVER',now,'hover and wait for fresh line direction')
             return self.takeoff_setpoint(now) if self.state=='TAKEOFF' else self.hold_setpoint()
         if self.state=='HOVER':
